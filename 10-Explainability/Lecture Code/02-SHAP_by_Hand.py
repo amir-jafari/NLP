@@ -7,12 +7,11 @@ class SHAPHandExplainer(object):
     def __init__(self, model):
         self.model = model
     def explain_instance(self, x1_0, x2_0, baseline_x1=0.0, baseline_x2=0.0):
-        f_instance = self.model(x1_0, x2_0)
-        f_baseline = self.model(baseline_x1, baseline_x2)
-        f_empty = self.model(baseline_x1, baseline_x2)
-        f_x1 = self.model(x1_0, baseline_x2)
-        f_x2 = self.model(baseline_x1, x2_0)
-        f_x1x2 = self.model(x1_0, x2_0)
+        f_empty = self.model(baseline_x1, baseline_x2)   # coalition {}       (= baseline)
+        f_x1 = self.model(x1_0, baseline_x2)              # coalition {x1}
+        f_x2 = self.model(baseline_x1, x2_0)              # coalition {x2}
+        f_x1x2 = self.model(x1_0, x2_0)                   # coalition {x1, x2} (= instance)
+        f_instance, f_baseline = f_x1x2, f_empty
         phi_x1 = 0.5 * ((f_x1 - f_empty) + (f_x1x2 - f_x2))
         phi_x2 = 0.5 * ((f_x2 - f_empty) + (f_x1x2 - f_x1))
         check_sum = f_empty + phi_x1 + phi_x2

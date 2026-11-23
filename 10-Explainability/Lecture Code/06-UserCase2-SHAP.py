@@ -49,7 +49,7 @@ pred_rf = model_rf.predict(X_test_full)
 print(f"RF Weighted F1: {f1_score(y_test_full, pred_rf, average='weighted'):.5f}")
 #%%---------------------------------------------------------------------------------------------------------------------
 print("\n[3] XGBoost (n_estimators=50)")
-model_xgb = XGBClassifier(use_label_encoder=False, eval_metric="mlogloss", n_estimators=50)
+model_xgb = XGBClassifier(eval_metric="mlogloss", n_estimators=50, random_state=42)
 model_xgb.fit(X_train_full, y_train_full)
 pred_xgb = model_xgb.predict(X_test_full)
 print(f"XGB Weighted F1: {f1_score(y_test_full, pred_xgb, average='weighted'):.5f}")
@@ -64,30 +64,31 @@ feature_names = vectorizer.get_feature_names_out()
 #%%---------------------------------------------------------------------------
 X_train_lr = X_train_full.toarray() if scipy.sparse.issparse(X_train_full) else X_train_full
 X_test_lr  = X_test_full.toarray()  if scipy.sparse.issparse(X_test_full)  else X_test_full
+# NOTE: for multi-class models, Explanation.values has shape (n_samples, n_features, n_classes)
 explainer_lr = shap.LinearExplainer(model_lr, X_train_lr)
 shap_ex_lr = explainer_lr(X_test_lr[test_idx:test_idx+1])
 pred_cl_lr = pred_lr[test_idx]
-shap_vals_lr = shap_ex_lr.values[0, pred_cl_lr, :]
+shap_vals_lr = shap_ex_lr.values[0, :, pred_cl_lr]
 print("\n[Logistic Regression]")
 print(f"Predicted class: {class_names[pred_cl_lr]}")
 print_top_features(shap_vals_lr, top_k=10)
 #%%---------------------------------------------------------------------------
-X_train_rf = X_train_full.toarray()
+X_train_rf = shap.sample(X_train_full.toarray(), 100, random_state=0)   # small background = much faster
 X_test_rf  = X_test_full.toarray()
 explainer_rf = shap.TreeExplainer(model_rf, data=X_train_rf,feature_perturbation='interventional')
 shap_ex_rf = explainer_rf(X_test_rf[test_idx:test_idx+1], check_additivity=False)
 pred_cl_rf = pred_rf[test_idx]
-shap_vals_rf = shap_ex_rf.values[0, pred_cl_rf, :]
+shap_vals_rf = shap_ex_rf.values[0, :, pred_cl_rf]
 print("\n[Random Forest]")
 print(f"Predicted class: {class_names[pred_cl_rf]}")
 print_top_features(shap_vals_rf, top_k=10)
 #%%---------------------------------------------------------------------------
-X_train_xgb = X_train_full.toarray()
+X_train_xgb = shap.sample(X_train_full.toarray(), 100, random_state=0)
 X_test_xgb  = X_test_full.toarray()
 explainer_xgb = shap.TreeExplainer(model_xgb, data=X_train_xgb,feature_perturbation='interventional')
 shap_ex_xgb = explainer_xgb(X_test_xgb[test_idx:test_idx+1], check_additivity=False)
 pred_cl_xgb = pred_xgb[test_idx]
-shap_vals_xgb = shap_ex_xgb.values[0, pred_cl_xgb, :]
+shap_vals_xgb = shap_ex_xgb.values[0, :, pred_cl_xgb]
 print("\n[XGBoost]")
 print(f"Predicted class: {class_names[pred_cl_xgb]}")
 print_top_features(shap_vals_xgb, top_k=10)

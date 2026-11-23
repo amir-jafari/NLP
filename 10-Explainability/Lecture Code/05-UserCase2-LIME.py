@@ -55,7 +55,7 @@ f1_rf = f1_score(y_test_full, pred_rf, average='weighted')
 print(f"  RF Weighted F1: {f1_rf:.3f}")
 #%%---------------------------------------------------------------------------------------------------------------------
 print("\n[3] XGBoost (n_estimators=50)")
-model_xgb = XGBClassifier(use_label_encoder=False,eval_metric="mlogloss",n_estimators=50)
+model_xgb = XGBClassifier(eval_metric="mlogloss",n_estimators=50, random_state=42)
 model_xgb.fit(X_train_full, y_train_full)
 pred_xgb = model_xgb.predict(X_test_full)
 f1_xgb = f1_score(y_test_full, pred_xgb, average='weighted')
@@ -69,7 +69,7 @@ print(f"\n=== Explaining test instance #{test_idx} ===")
 print("--------------------------------------------")
 print("True Label:", class_names[true_label])
 print("Text (truncated):", test_text[:200], "...")
-explainer = LimeTextExplainer(class_names=class_names)
+explainer = LimeTextExplainer(class_names=class_names, random_state=42)
 #%%---------------------------------------------------------------------------------------------------------------------
 exp_lr = explainer.explain_instance(test_text,predict_proba_lr,num_features=6,top_labels=2)
 pred_label_lr = model_lr.predict(vectorizer.transform([test_text]))[0]

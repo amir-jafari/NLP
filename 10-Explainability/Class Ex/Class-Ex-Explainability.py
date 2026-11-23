@@ -96,9 +96,9 @@ print(20*'-' + 'End Q4' + 20*'-')
 # Sentiment score
 # Then see how changing that proxy affects the model output.
 # ----------------------------------------------------------------------------------------------------------------------
-print(20*'-' + ' Begin Q1 ' + 20*'-')
+print(20*'-' + ' Begin Q5 ' + 20*'-')
 
 
 
-print(20*'-' + ' End Q1 ' + 20*'-', "\n")
+print(20*'-' + ' End Q5 ' + 20*'-', "\n")
 

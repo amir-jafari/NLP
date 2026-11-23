@@ -27,26 +27,30 @@ print(customer.head())
 #%%---------------------------------------------------------------------------------------------------------------------
 features = customer.drop(columns=['Churn'])
 labels = customer['Churn']
-x_train, x_test, y_train, y_test = train_test_split( features, labels, test_size=0.2, random_state=123)
+x_train, x_test, y_train, y_test = train_test_split( features, labels, test_size=0.2, random_state=123, stratify=labels)
 model = XGBClassifier(n_estimators=300, random_state=123)
 model.fit(x_train, y_train)
 #%%---------------------------------------------------------------------------------------------------------------------
 np.random.seed(123)
 predict_fn = lambda x: model.predict_proba(x)
-explainer = lime.lime_tabular.LimeTabularExplainer(customer[features.columns].astype(int).values,
+# Use the TRAINING data only (no test leakage) and keep the original float values the model was trained on
+categorical_idx = [features.columns.get_loc(c) for c in features.columns if c.strip() in ('Complains', 'Tariff Plan', 'Status')]
+explainer = lime.lime_tabular.LimeTabularExplainer(x_train.values,
                                                    mode='classification',
                                                    class_names=['Did not Churn', 'Churn'],
-                                                   training_labels=customer['Churn'],
-                                                   feature_names=features.columns)
+                                                   training_labels=y_train.values,
+                                                   feature_names=list(features.columns),
+                                                   categorical_features=categorical_idx,
+                                                   random_state=123)
 i = 5
-exp=explainer.explain_instance(customer.loc[i,features.columns].astype(int).values, predict_fn, num_features=5)
+exp=explainer.explain_instance(x_test.iloc[i].values, predict_fn, num_features=5)
 #%%---------------------------------------------------------------------------------------------------------------------
 local_html_file = "local_explanation.html"
 exp.save_to_file(local_html_file)
 print(f"Local explanation saved as {local_html_file}")
 webbrowser.open_new_tab(os.path.abspath(local_html_file))
 #%%---------------------------------------------------------------------------------------------------------------------
-sp_exp = submodular_pick.SubmodularPick(explainer,data=features.values,predict_fn=predict_fn,sample_size=100,num_exps_desired=5,num_features=5)
+sp_exp = submodular_pick.SubmodularPick(explainer,data=x_train.values,predict_fn=predict_fn,sample_size=100,num_exps_desired=5,num_features=5)
 for idx, ex in enumerate(sp_exp.sp_explanations):
     html_name = f"sp_explanation_{idx+1}.html"
     ex.save_to_file(html_name)
@@ -54,8 +58,8 @@ for idx, ex in enumerate(sp_exp.sp_explanations):
     webbrowser.open_new_tab(os.path.abspath(html_name))
 #%%---------------------------------------------------------------------------------------------------------------------
 local_exp = exp.as_list()
-labels, weights = zip(*local_exp)
-plt.barh(labels, weights, color='green')
+rules, weights = zip(*local_exp)
+plt.barh(rules, weights, color=['red' if w > 0 else 'green' for w in weights])   # red = toward churn
 plt.xlabel('Feature Contribution')
 plt.title('LIME Explanation for One Prediction')
 plt.gca().invert_yaxis()

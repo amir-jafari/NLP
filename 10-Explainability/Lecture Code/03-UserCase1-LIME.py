@@ -14,7 +14,7 @@ X_test, y_test   = df_test['text'], df_test['label']
 #%%---------------------------------------------------------------------------------------------------------------------
 pipeline_lr = make_pipeline(TfidfVectorizer(stop_words='english'),LogisticRegression(max_iter=200))
 pipeline_rf = make_pipeline(TfidfVectorizer(stop_words='english'),RandomForestClassifier(n_estimators=100, random_state=42))
-pipeline_xgb = make_pipeline(TfidfVectorizer(stop_words='english'),XGBClassifier(use_label_encoder=False, eval_metric='logloss', random_state=42))
+pipeline_xgb = make_pipeline(TfidfVectorizer(stop_words='english'),XGBClassifier(eval_metric='logloss', random_state=42))
 
 pipeline_lr.fit(X_train, y_train)
 pipeline_rf.fit(X_train, y_train)
@@ -44,7 +44,7 @@ print("-----------------------------------")
 print(f"True Label: {true_label}")
 print("Review Snippet:", test_text[:200], "...")
 #%%---------------------------------------------------------------------------------------------------------------------
-explainer = LimeTextExplainer(class_names=["Negative", "Positive"])
+explainer = LimeTextExplainer(class_names=["Negative", "Positive"], random_state=42)
 exp_lr = explainer.explain_instance(test_text,pipeline_lr.predict_proba,num_features=10)
 exp_rf = explainer.explain_instance(test_text,pipeline_rf.predict_proba,num_features=10)
 exp_xgb = explainer.explain_instance(test_text,pipeline_xgb.predict_proba,num_features=10)

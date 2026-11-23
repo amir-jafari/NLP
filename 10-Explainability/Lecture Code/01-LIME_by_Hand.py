@@ -39,15 +39,19 @@ def my_model(x1, x2):
     return sigmoid(z)
 #%%---------------------------------------------------------------------------------------------------------------------
 if __name__ == "__main__":
+    np.random.seed(42)
     explainer = LIMEHandExplainer(model=my_model, kernel_width=0.75)
     x1_0, x2_0 = 2.0, 0.0
     y_pred = my_model(x1_0, x2_0)
     print(f"Target instance: (x1={x1_0}, x2={x2_0}), model output = {y_pred:.3f}")
     a0, a1, a2, linear_model = explainer.explain_instance(x1_0, x2_0,
-                                                          num_samples=10,
+                                                          num_samples=500,
                                                           noise_scale=0.5)
     print(f"\nLocal Surrogate Model (LIME):\n"
           f"   y_local = {a0:.3f} + {a1:.3f}*x1 + {a2:.3f}*x2")
     print("\nInterpretation:")
     print(f" - The coefficient for x1 is {a1:.3f}.")
     print(f" - The coefficient for x2 is {a2:.3f}.")
+    # LIME approximates the LOCAL slope of the model output (not the 1.5 / -1.0 inside the sigmoid)
+    s = y_pred * (1 - y_pred)
+    print(f"\nTrue local slopes at x0: df/dx1 = {1.5 * s:.3f}, df/dx2 = {-1.0 * s:.3f}")

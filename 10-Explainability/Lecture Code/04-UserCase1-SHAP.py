@@ -26,7 +26,7 @@ pipeline_lr = make_pipeline(TfidfVectorizer(stop_words='english'),LogisticRegres
 pipeline_lr.fit(X_train, y_train)
 pipeline_rf = make_pipeline(TfidfVectorizer(stop_words='english'),RandomForestClassifier(n_estimators=100, random_state=42))
 pipeline_rf.fit(X_train, y_train)
-pipeline_xgb = make_pipeline(TfidfVectorizer(stop_words='english'),XGBClassifier(use_label_encoder=False, eval_metric='logloss', random_state=42))
+pipeline_xgb = make_pipeline(TfidfVectorizer(stop_words='english'),XGBClassifier(eval_metric='logloss', random_state=42))
 pipeline_xgb.fit(X_train, y_train)
 
 #%%--------------------------------------------------------------------------
