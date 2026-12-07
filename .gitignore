@@ -33,3 +33,8 @@
 /13-Transformers/GenAI/Data/Amazon_Review_200.csv
 /13-Transformers/GenAI/Data/Amazon_Review_200.txt
 /13-Transformers/.env
+
+# Local configs and secrets (never commit)
+config.ini
+.env
+/14-Agents_RAG/Lecture Code/nlp_lecture11.tex
