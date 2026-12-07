@@ -1,11 +1,9 @@
 import os
 from tokenizers import ByteLevelBPETokenizer
-from tokenizers.implementations import ByteLevelBPETokenizer
-from tokenizers.processors import BertProcessing
+from tokenizers.models import BPE
 from transformers import RobertaConfig
 from transformers import RobertaTokenizerFast
 from transformers import RobertaForMaskedLM
-from transformers import LineByLineTextDataset
 from transformers import DataCollatorForLanguageModeling
 from transformers import Trainer, TrainingArguments
 from pathlib import Path
@@ -22,14 +20,12 @@ tokenizer = ByteLevelBPETokenizer()
 tokenizer.train(files= "kant.txt", vocab_size=52_000, min_frequency=2, special_tokens=["<s>","<pad>", "</s>","<unk>", "<mask>",])
 
 
-tokenizer.save_model(SAVE_MODEL )
+tokenizer.save_model(SAVE_MODEL)
 
-tokenizer = ByteLevelBPETokenizer(SAVE_MODEL + "/vocab.json", SAVE_MODEL+ "/merges.txt",)
+vocab, merges = BPE.read_file(SAVE_MODEL + "/vocab.json", SAVE_MODEL + "/merges.txt")
+tokenizer = RobertaTokenizerFast(vocab=vocab, merges=merges, model_max_length=512)
 
-tokenizer._tokenizer.post_processor = BertProcessing(("</s>", tokenizer.token_to_id("</s>")),("<s>", tokenizer.token_to_id("<s>")),)
-tokenizer.enable_truncation(max_length=512)
-
-print(tokenizer.encode("For it is in reality vain to profess"))
+print(tokenizer("For it is in reality vain to profess"))
 
 config = RobertaConfig(
     vocab_size=52_000,
@@ -39,21 +35,27 @@ config = RobertaConfig(
     type_vocab_size=1,
 )
 
-tokenizer = RobertaTokenizerFast.from_pretrained(SAVE_MODEL, max_len=512)
 model = RobertaForMaskedLM(config=config)
 
 print(model.num_parameters())
 
-dataset = LineByLineTextDataset(
-    tokenizer=tokenizer,
-    file_path= PATH + "/kant.txt",
-    block_size=128,
+with open("kant.txt", encoding="utf-8") as corpus:
+    lines = [line.rstrip("\r\n") for line in corpus if line.strip()]
+
+encoded = tokenizer(
+    lines,
+    truncation=True,
+    max_length=128,
+    return_special_tokens_mask=True,
 )
+dataset = [
+    {name: values[index] for name, values in encoded.items()}
+    for index in range(len(lines))
+]
 
 data_collator = DataCollatorForLanguageModeling( tokenizer=tokenizer, mlm=True, mlm_probability=0.15)
 training_args = TrainingArguments(
     output_dir= SAVE_MODEL,
-    overwrite_output_dir=True,
     num_train_epochs=1,
     per_device_train_batch_size=64,
     save_steps=10_000,
@@ -66,9 +68,8 @@ trainer = Trainer(
     args=training_args,
     data_collator=data_collator,
     train_dataset=dataset,
+    processing_class=tokenizer,
 )
 
 trainer.train()
 trainer.save_model(SAVE_MODEL)
-
-
